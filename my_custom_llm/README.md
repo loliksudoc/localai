@@ -78,8 +78,8 @@ python generate.py --ckpt checkpoints/rtx3050/best.pt
 
 ## SFT: turning the base model into a chat model
 
-Pre-training produces a model that *continues* text. Answering questions is taught in a second,
-much cheaper stage on ChatML dialogues:
+Pre-training produces a model that continues text. Answering questions is taught in a
+second, much cheaper stage on ChatML dialogues:
 
 ```bash
 python -m data.prepare_sft                      # scraped Q&A pairs -> data/sft/{train,val}.jsonl
@@ -87,22 +87,26 @@ python sft.py --base checkpoints/rtx3050/best.pt
 python generate.py --ckpt checkpoints/sft/best.pt
 ```
 
-`sft.py` differs from `train.py` in three ways that matter:
+`sft.py` differs from `train.py` in three ways:
 
 * **Loss only on the assistant's tokens.** The system prompt, the user's question and the ChatML
-  headers are masked with `-100`; the closing `<|im_end|>` *is* trained on, which is what teaches
-  the model to stop instead of rambling on.
-* **Small learning rate** (5e-5, roughly 1/6 of pre-training) over a few epochs — the base model is
-  nudged, not overwritten.
-* **Per-batch padding** on the right. With causal attention real tokens never attend to padding,
-  and padded positions are never loss targets.
+  headers are masked with `-100`; the closing `<|im_end|>` is trained on, which teaches the
+  model to stop.
+* **Small learning rate** (5e-5, roughly 1/6 of pre-training) over two epochs. A third epoch
+  overfits: validation perplexity rose from 26.9 to 28.2 and did not recover.
+* **Per-batch padding** on the right. With causal attention real tokens never attend to
+  padding, and padded positions are never loss targets.
 
-Dialogues that do not fit into `--max-len` are skipped rather than truncated: truncation can cut
-the answer away entirely, leaving an example with nothing to learn from (and a NaN loss, since the
-loss would average over zero targets).
+Dialogues that do not fit into `--max-len` are skipped rather than truncated. Truncation can
+cut the answer away entirely, leaving an example with nothing to learn from and a NaN loss,
+since the loss would average over zero targets.
 
-The SFT checkpoint has the same format as a pre-training one, so `generate.py` and `web/server.py`
-take it directly.
+The SFT checkpoint has the same format as a pre-training one, so `generate.py`, `web/server.py`
+and the app in `site/` take it directly.
+
+`data/prepare_sft.py` takes `--cap PREFIX=N` to limit any one source, `--repeat PREFIX=N` to
+weight a small group up after deduplication, and `--exempt PREFIX` to lift the length floors
+for hand-written short exchanges.
 
 ## Web chat
 
@@ -118,10 +122,20 @@ plain HTML/CSS/JS) has live token streaming, sliders for temperature / top-k / t
 penalty, a chat and a raw-completion mode, an editable system prompt and tokens-per-second readout.
 
 Generation is serialised with a lock, so one model instance serves one request at a time. The server
-binds to localhost and has **no authentication** — do not expose it to a network.
+binds to localhost and has **no authentication**. Do not expose it to a network.
 
 `demo/` holds the small test checkpoint (0.6M parameters, trained on synthetic data) so the page
 runs before the real model exists. Point `--ckpt` at your own checkpoint once training is done.
+
+## Runs
+
+| run | parameters | steps | validation perplexity |
+|---|---|---|---|
+| 1 | 109.5M | 17,000 | 14.43 |
+| 2 | 149.8M, `configs/rtx3050_150m.json` | 17,000 | 13.56 |
+
+Run 1 used a corpus that was half subtitles, and it learned to answer in short disconnected
+lines. Run 2 moved most of that share to Wikipedia, documentation and articles.
 
 ## Model size
 
@@ -132,7 +146,8 @@ runs before the real model exists. Point `--ckpt` at your own checkpoint once tr
 | `--n_layers 16` | 137.8M |
 | `--n_layers 18` | 152.0M |
 
-The exact spec gives about 110M parameters. The "~150M" target in the brief would need untied embeddings or more layers; the table shows the options.
+The width-first option in the table is the one that was trained: d_model 896 over 12 layers
+measured 4.05 GB peak VRAM against about 6 GB for the 18-layer variant.
 
 ## Live scraper test results (2026-09-19)
 
