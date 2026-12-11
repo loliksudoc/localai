@@ -75,4 +75,9 @@ them is on you.
 
 ## Licence
 
-None chosen yet.
+MIT, see [LICENSE](LICENSE). That covers the code in this repository.
+
+The two typefaces in `site/app/static/fonts/` are not mine to relicense. Golos Text and
+Unbounded are both released under the SIL Open Font License, which travels with the files.
+Neither the corpus nor any trained checkpoint is in this repository, so neither is covered
+either way.
