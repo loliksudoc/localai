@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Создание аккаунта для разговора с небольшой языковой моделью Ailan">
+<title>Создать аккаунт — Ailan</title>
+<link rel="preload" href="/assets/fonts/unbounded-600-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/golos-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<div class="gate-page">
+  <header>
+    <a class="wordmark" href="/">
+      <span class="mark"></span>
+      <span>Ailan</span>
+    </a>
+    <a href="/">Вернуться к разговору</a>
+  </header>
+
+  <section class="pitch">
+    <h1>Модель, обученная на одной видеокарте</h1>
+    <p>
+      Собственная архитектура, свой токенизатор, корпус собран скрейперами
+      с нуля. Ничего готового внутри нет — поэтому и размеры такие скромные.
+    </p>
+
+    <dl class="readout" id="readout"></dl>
+
+    <ul class="traits">
+      <li class="can">Поддерживает бытовой разговор и короткие вопросы по-русски</li>
+      <li class="can">Помнит то, что вы о себе рассказали, и видит это в начале каждого ответа</li>
+      <li>Путается в датах, числах и именах, может выдумать факт</li>
+      <li>Не ищет в интернете и не знает ничего о событиях после обучения</li>
+    </ul>
+  </section>
+
+  <section class="form-card">
+    <h2>Создать аккаунт</h2>
+    <p>Только никнейм и пароль. Почта не нужна.</p>
+
+    <form id="signupForm" class="stack" autocomplete="on">
+      <div class="field">
+        <label for="nickname">Никнейм</label>
+        <input type="text" id="nickname" name="username" autocomplete="username"
+               minlength="3" maxlength="24" required>
+        <span class="rule">От 3 до 24 знаков: буквы, цифры, дефис, подчёркивание</span>
+      </div>
+
+      <div class="field">
+        <label for="password">Пароль</label>
+        <input type="password" id="password" name="password" autocomplete="new-password"
+               minlength="8" maxlength="128" required>
+        <span class="rule">От 8 знаков. Восстановить его будет нельзя</span>
+      </div>
+
+      <div class="field">
+        <label for="repeat">Пароль ещё раз</label>
+        <input type="password" id="repeat" name="password-repeat" autocomplete="new-password"
+               minlength="8" maxlength="128" required>
+      </div>
+
+      <div class="field" id="inviteField" hidden>
+        <label for="invite">Код приглашения</label>
+        <input type="password" id="invite" maxlength="128" autocomplete="off">
+        <span class="rule">Регистрация идёт по приглашениям — код выдаёт владелец сервиса</span>
+      </div>
+
+      <button type="submit" class="solid" id="submit">Создать аккаунт</button>
+    </form>
+
+    <p class="notice" id="error" role="alert" hidden></p>
+    <p class="done" id="done" role="status" hidden></p>
+    <p class="alt">Аккаунт уже есть? <a href="/">Войти</a></p>
+  </section>
+</div>
+<script src="/assets/signup.js" defer></script>
+</body>
+</html>

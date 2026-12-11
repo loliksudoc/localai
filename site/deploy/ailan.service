@@ -1,0 +1,46 @@
+[Unit]
+Description=Ailan chat service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ailan
+Group=ailan
+WorkingDirectory=/srv/ailan/site
+EnvironmentFile=/srv/ailan/site/.env
+ExecStart=/srv/ailan/venv/bin/uvicorn app.main:app \
+	--host 127.0.0.1 --port 8080 \
+	--proxy-headers --forwarded-allow-ips 127.0.0.1 \
+	--timeout-keep-alive 20 --workers 1 --no-server-header
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=false
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+MemoryDenyWriteExecute=false
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+ReadWritePaths=/srv/ailan/site/var
+UMask=0077
+
+LimitNOFILE=4096
+MemoryMax=12G
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

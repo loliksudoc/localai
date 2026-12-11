@@ -1,0 +1,31 @@
+example.com {
+	encode zstd gzip
+
+	request_body {
+		max_size 64KB
+	}
+
+	@static path /assets/*
+	header @static Cache-Control "public, max-age=604800, immutable"
+
+	header {
+		-Server
+		-X-Powered-By
+	}
+
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+		transport http {
+			read_timeout 180s
+			write_timeout 180s
+		}
+	}
+
+	log {
+		output file /var/log/caddy/ailan.log {
+			roll_size 10MB
+			roll_keep 5
+		}
+		format json
+	}
+}

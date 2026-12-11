@@ -1,0 +1,19 @@
+# --- training / inference ---
+# Install the CUDA build of PyTorch matching your driver first, e.g.:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128   # tested: torch 2.11 + CUDA 12.8
+torch>=2.3
+numpy>=1.24
+tokenizers>=0.15
+
+# --- scraping ---
+httpx[http2]>=0.27
+beautifulsoup4>=4.12
+lxml>=5.0
+charset-normalizer>=3.3
+mwparserfromhell>=0.6        # Wikipedia dump -> plain text
+trafilatura>=1.8             # article_scraper.py main-text extraction (BS4 fallback loses text)
+playwright>=1.45             # optional: JS rendering (then run: playwright install chromium)
+
+# --- data processing ---
+datasketch>=1.6              # MinHash LSH near-duplicate detection
+tqdm>=4.66

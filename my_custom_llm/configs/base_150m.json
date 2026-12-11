@@ -1,0 +1,23 @@
+{
+  "data_dir": "data/tokens",
+  "out_dir": "checkpoints/base",
+  "vocab_size": 32000,
+  "max_seq_len": 2048,
+  "d_model": 768,
+  "n_layers": 12,
+  "n_heads": 12,
+  "norm_eps": 1e-5,
+  "seq_len": 2048,
+  "batch_size": 8,
+  "grad_accum_steps": 8,
+  "max_steps": 25000,
+  "lr": 3e-4,
+  "min_lr_ratio": 0.1,
+  "warmup_steps": 1000,
+  "betas": [0.9, 0.95],
+  "weight_decay": 0.1,
+  "grad_clip": 1.0,
+  "dtype": "auto",
+  "grad_checkpointing": false,
+  "num_workers": 4
+}

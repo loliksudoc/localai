@@ -1,0 +1,21 @@
+{
+  "data_dir": "data/tokens",
+  "out_dir": "checkpoints/rtx3050",
+  "vocab_size": 32000,
+  "max_seq_len": 2048,
+  "d_model": 768,
+  "n_layers": 12,
+  "n_heads": 12,
+  "seq_len": 2048,
+  "batch_size": 1,
+  "grad_accum_steps": 64,
+  "max_steps": 17000,
+  "lr": 3e-4,
+  "warmup_steps": 1000,
+  "dtype": "bfloat16",
+  "grad_checkpointing": false,
+  "num_workers": 2,
+  "eval_interval": 500,
+  "eval_batches": 25,
+  "ckpt_interval": 50
+}

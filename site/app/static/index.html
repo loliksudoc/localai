@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Разговор с небольшой языковой моделью, обученной с нуля на русском корпусе">
+<title>Ailan</title>
+<link rel="preload" href="/assets/fonts/unbounded-600-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/golos-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<div class="frame">
+  <aside class="rail">
+    <a class="wordmark" href="/">
+      <span class="mark" id="mark"></span>
+      <span>Ailan</span>
+    </a>
+
+    <dl class="readout" id="readout"></dl>
+
+    <section class="memory" id="memory" hidden>
+      <h2>Что модель о вас знает</h2>
+      <ul class="facts-list" id="factsList"></ul>
+      <form class="memory-add" id="factForm">
+        <label class="sr-only" for="factInput">Добавить запись</label>
+        <input type="text" id="factInput" maxlength="120" placeholder="Город: Астана">
+        <button type="submit" class="tiny">Добавить</button>
+      </form>
+      <button type="button" class="quiet tiny risky" id="forget">Очистить память</button>
+    </section>
+
+    <div class="rail-foot">
+      <div class="account" id="account" hidden>
+        <span class="who" id="whoAmI"></span>
+        <button type="button" class="quiet tiny" id="memoryToggle">Память</button>
+        <button type="button" class="quiet tiny" id="logout">Выйти</button>
+      </div>
+      <p class="signal-line"><span class="mark" id="markFoot"></span><span id="status">Готово</span></p>
+    </div>
+  </aside>
+
+  <main class="column">
+    <section class="panel" id="gate" hidden>
+      <h1>Нужен код доступа</h1>
+      <p>Код выдаёт владелец сервиса.</p>
+      <form id="gateForm" class="stack" autocomplete="off">
+        <label class="sr-only" for="code">Код доступа</label>
+        <input type="password" id="code" maxlength="128" placeholder="Код" required>
+        <div class="row"><button type="submit" class="solid">Открыть</button></div>
+      </form>
+      <p class="notice" id="gateError" role="alert" hidden></p>
+    </section>
+
+    <section class="panel" id="authPanel" hidden>
+      <h1>Вход</h1>
+      <p>Модель запоминает разговор только для тех, кто вошёл.</p>
+      <form id="authForm" class="stack" autocomplete="on">
+        <div class="field">
+          <label for="nickname">Никнейм</label>
+          <input type="text" id="nickname" name="username" autocomplete="username"
+                 minlength="3" maxlength="24" required>
+        </div>
+        <div class="field">
+          <label for="password">Пароль</label>
+          <input type="password" id="password" name="password" autocomplete="current-password"
+                 minlength="8" maxlength="128" required>
+        </div>
+        <div class="row">
+          <button type="submit" class="solid">Войти</button>
+          <button type="button" class="quiet" id="skipAuth">Продолжить без аккаунта</button>
+        </div>
+      </form>
+      <p class="notice" id="authError" role="alert" hidden></p>
+      <p class="alt">Аккаунта нет? <a href="/signup">Создать</a></p>
+    </section>
+
+    <section class="conversation" id="conversation" hidden>
+      <div class="thread" id="thread">
+        <article class="opening">
+          <h1>Небольшая модель, собранная вручную</h1>
+          <p>
+            Обучена с нуля на русском корпусе из Википедии, диалогов и бытовых
+            инструкций. Поддерживает разговор и отвечает на простые вопросы.
+            Даты, числа и имена путает — для её размера это нормально.
+          </p>
+          <p class="caution">
+            Ответы со ссылкой на источник — это текст настоящей статьи. Всё
+            остальное модель сочиняет сама и уверенно ошибается, в том числе
+            в советах о здоровье. Проверяйте, прежде чем следовать.
+          </p>
+          <ul class="starters" id="starters">
+            <li><button type="button">Как убрать накипь в чайнике?</button></li>
+            <li><button type="button">Чем отмыть жир с плиты?</button></li>
+            <li><button type="button">Как выбрать спелый арбуз?</button></li>
+            <li><button type="button">Как приготовить омлет?</button></li>
+          </ul>
+        </article>
+      </div>
+
+      <form class="composer" id="composer">
+        <label class="sr-only" for="prompt">Сообщение</label>
+        <textarea id="prompt" rows="1" maxlength="2000" placeholder="Напишите сообщение" required></textarea>
+        <div class="composer-actions" id="composerActions">
+          <button type="button" class="mic" id="mic" hidden aria-label="Записать голосовое сообщение">
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d="M8 1.5a2 2 0 0 1 2 2v4a2 2 0 0 1-4 0v-4a2 2 0 0 1 2-2z"/>
+              <path d="M3.5 7v.5a4.5 4.5 0 0 0 9 0V7M8 12v2.5M5.5 14.5h5"/>
+            </svg>
+            <span>Голосом</span>
+          </button>
+          <button type="button" class="quiet tiny" id="reset">Начать заново</button>
+          <span class="spacer"></span>
+          <button type="button" class="quiet" id="stop" hidden>Остановить</button>
+          <button type="submit" class="solid" id="send">Отправить</button>
+        </div>
+
+        <div class="recorder" id="recorder" hidden>
+          <span class="rec-dot" aria-hidden="true"></span>
+          <span class="rec-time" id="recTime">0:00</span>
+          <div class="level" id="level" aria-hidden="true"></div>
+          <span class="spacer"></span>
+          <button type="button" class="quiet tiny" id="recCancel">Отменить</button>
+          <button type="button" class="solid tiny" id="recStop">Готово</button>
+        </div>
+      </form>
+      <p class="hint">Enter отправляет, Shift + Enter переносит строку</p>
+    </section>
+  </main>
+</div>
+<script src="/assets/app.js" defer></script>
+</body>
+</html>

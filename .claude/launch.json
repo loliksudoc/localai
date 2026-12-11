@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ailan-site",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "app.main:app", "--app-dir", "site", "--host", "127.0.0.1", "--port", "8080", "--no-server-header", "--timeout-keep-alive", "20"],
+      "port": 8080
+    }
+  ]
+}

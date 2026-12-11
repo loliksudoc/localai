@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>my_custom_llm — чат</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#161922; --panel-2:#1d2230; --line:#272c3a;
+    --text:#e8eaf0; --muted:#98a0b3; --accent:#6ea8fe; --accent-2:#3d7dfa;
+    --user:#243044; --bot:#1a1f2b; --warn-bg:#2a2313; --warn-line:#5c4a12; --warn-text:#e8c76a;
+    --radius:14px; --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#f6f7fb; --panel:#ffffff; --panel-2:#f0f2f8; --line:#e0e4ee;
+      --text:#141821; --muted:#5d6579; --user:#e4ecfb; --bot:#f2f4f9;
+      --warn-bg:#fdf6e3; --warn-line:#e8d08a; --warn-text:#8a6d1a;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);
+         background:var(--panel);flex-wrap:wrap}
+  .logo{font-weight:700;letter-spacing:.3px}
+  .logo span{color:var(--accent)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .chip{font-size:12px;color:var(--muted);background:var(--panel-2);border:1px solid var(--line);
+        padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .chip b{color:var(--text);font-weight:600}
+  main{flex:1;display:flex;min-height:0}
+  #chat{flex:1;overflow-y:auto;padding:20px 16px;scroll-behavior:smooth}
+  .wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .notice{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text);
+          padding:10px 14px;border-radius:var(--radius);font-size:13px}
+  .msg{display:flex;gap:10px;align-items:flex-start}
+  .msg .who{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+  .bubble{padding:11px 14px;border-radius:var(--radius);white-space:pre-wrap;word-wrap:break-word;
+          border:1px solid var(--line);max-width:100%}
+  .u .bubble{background:var(--user);margin-left:auto}
+  .u{justify-content:flex-end}
+  .a .bubble{background:var(--bot)}
+  .col{display:flex;flex-direction:column;min-width:0;max-width:88%}
+  .meta{font-size:11px;color:var(--muted);margin-top:5px;font-family:var(--mono)}
+  .cursor{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;
+          animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  aside{width:280px;border-left:1px solid var(--line);background:var(--panel);padding:16px;overflow-y:auto}
+  aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:0 0 12px}
+  .field{margin-bottom:16px}
+  .field label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+  .field label b{font-family:var(--mono);font-weight:600;color:var(--accent)}
+  input[type=range]{width:100%;accent-color:var(--accent-2)}
+  textarea,select,input[type=text]{width:100%;background:var(--panel-2);color:var(--text);
+      border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
+  .hint{font-size:11px;color:var(--muted);margin-top:5px}
+  footer{border-top:1px solid var(--line);background:var(--panel);padding:12px 16px}
+  .composer{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:flex-end}
+  #input{flex:1;min-height:46px;max-height:180px}
+  button{background:var(--accent-2);color:#fff;border:0;border-radius:10px;padding:0 18px;height:46px;
+         font:600 15px/1 inherit;cursor:pointer}
+  button:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  @media (max-width:860px){ aside{display:none} .col{max-width:100%} }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">my_custom_llm <span>· чат</span></div>
+  <div class="chips" id="chips"><span class="chip">загрузка модели…</span></div>
+</header>
+
+<main>
+  <div id="chat"><div class="wrap" id="wrap">
+    <div class="notice" id="notice">Загружается информация о модели…</div>
+  </div></div>
+
+  <aside>
+    <h2>Параметры генерации</h2>
+    <div class="field">
+      <label>Температура <b id="t_v">0.7</b></label>
+      <input type="range" id="temperature" min="0" max="1.5" step="0.05" value="0.7">
+      <div class="hint">0 — всегда самый вероятный токен, выше — разнообразнее</div>
+    </div>
+    <div class="field">
+      <label>Top-K <b id="k_v">50</b></label>
+      <input type="range" id="top_k" min="0" max="200" step="1" value="50">
+      <div class="hint">Оставить K самых вероятных (0 — без ограничения)</div>
+    </div>
+    <div class="field">
+      <label>Top-P <b id="p_v">0.90</b></label>
+      <input type="range" id="top_p" min="0.1" max="1" step="0.01" value="0.9">
+      <div class="hint">Ядерная выборка по сумме вероятностей</div>
+    </div>
+    <div class="field">
+      <label>Штраф за повтор <b id="r_v">1.10</b></label>
+      <input type="range" id="repetition_penalty" min="1" max="1.8" step="0.05" value="1.1">
+    </div>
+    <div class="field">
+      <label>Максимум токенов <b id="m_v">200</b></label>
+      <input type="range" id="max_new_tokens" min="16" max="1024" step="16" value="200">
+    </div>
+    <h2>Режим</h2>
+    <div class="field">
+      <select id="mode">
+        <option value="chat">Чат (формат ChatML)</option>
+        <option value="complete">Продолжение текста</option>
+      </select>
+    </div>
+    <h2>Системный промпт</h2>
+    <div class="field">
+      <textarea id="system" rows="4"></textarea>
+      <div class="hint">Применяется к новым сообщениям</div>
+    </div>
+    <button class="ghost" id="reset" style="width:100%">Очистить историю</button>
+  </aside>
+</main>
+
+<footer><div class="composer">
+  <textarea id="input" placeholder="Напишите сообщение…  (Enter — отправить, Shift+Enter — перенос строки)"></textarea>
+  <button id="send">Отправить</button>
+  <button class="ghost" id="stop" style="display:none">Стоп</button>
+</div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const wrap = $('wrap'), chat = $('chat');
+let history = [], busy = false, controller = null, info = null;
+
+for (const [id, box, fmt] of [['temperature','t_v',v=>(+v).toFixed(2)],['top_k','k_v',v=>v],
+                              ['top_p','p_v',v=>(+v).toFixed(2)],['repetition_penalty','r_v',v=>(+v).toFixed(2)],
+                              ['max_new_tokens','m_v',v=>v]]) {
+  const el = $(id); el.addEventListener('input', () => $(box).textContent = fmt(el.value));
+}
+
+fetch('/api/info').then(r => r.json()).then(d => {
+  info = d;
+  $('system').value = d.default_system;
+  $('chips').innerHTML = [
+    ['параметров', d.parameters_m + 'M'], ['слоёв', d.n_layers], ['d_model', d.d_model],
+    ['контекст', d.max_seq_len], ['словарь', d.vocab_size], ['устройство', d.device]
+  ].map(([k, v]) => `<span class="chip">${k}: <b>${v}</b></span>`).join('');
+  const demo = d.parameters < 5e6;
+  $('notice').innerHTML = demo
+    ? `<b>Это демонстрационная модель на ${d.parameters_m}M параметров</b>, обученная 60 шагов на синтетических данных.
+       Она показывает, что работает весь конвейер: токенизатор, архитектура, KV-кэш и потоковая выдача.
+       Осмысленных ответов от неё ждать не нужно — целевая модель в 180 раз больше и ещё не обучена.`
+    : `Модель: ${d.checkpoint}, ${d.parameters_m}M параметров, контекст ${d.max_seq_len} токенов.`;
+});
+
+function add(role, text) {
+  const row = document.createElement('div');
+  row.className = 'msg ' + (role === 'user' ? 'u' : 'a');
+  row.innerHTML = `<div class="col"><div class="who">${role === 'user' ? 'вы' : 'модель'}</div>
+                   <div class="bubble"></div><div class="meta"></div></div>`;
+  row.querySelector('.bubble').textContent = text;
+  wrap.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  return row;
+}
+
+function setBusy(v) {
+  busy = v;
+  $('send').disabled = v;
+  $('stop').style.display = v ? 'block' : 'none';
+}
+
+async function send() {
+  const text = $('input').value.trim();
+  if (!text || busy) return;
+  $('input').value = '';
+  add('user', text);
+  history.push({ role: 'user', content: text });
+
+  const row = add('assistant', '');
+  const bubble = row.querySelector('.bubble'), meta = row.querySelector('.meta');
+  const cursor = document.createElement('span'); cursor.className = 'cursor';
+  bubble.appendChild(cursor);
+  setBusy(true);
+
+  const mode = $('mode').value;
+  const sys = $('system').value.trim();
+  const messages = mode === 'complete'
+    ? [{ role: 'user', content: text }]
+    : (sys ? [{ role: 'system', content: sys }] : []).concat(history);
+  const params = Object.fromEntries(['temperature','top_k','top_p','repetition_penalty','max_new_tokens']
+    .map(k => [k, parseFloat($(k).value)]));
+
+  controller = new AbortController();
+  let answer = '';
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages, mode, params }), signal: controller.signal
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const reader = resp.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split('\n\n'); buf = parts.pop();
+      for (const part of parts) {
+        if (!part.startsWith('data: ')) continue;
+        const ev = JSON.parse(part.slice(6));
+        if (ev.type === 'token') {
+          answer += ev.text;
+          bubble.textContent = answer.replace(/^\s+/, '');   // модель часто начинает с переносов строк
+          bubble.appendChild(cursor);
+          chat.scrollTop = chat.scrollHeight;
+        } else if (ev.type === 'done') {
+          meta.textContent = `${ev.tokens} токенов · ${ev.tokens_per_second} ток/с · ${ev.seconds} с`;
+        } else if (ev.type === 'error') {
+          meta.textContent = 'ошибка: ' + ev.message;
+        }
+      }
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') meta.textContent = 'ошибка соединения: ' + e.message;
+  } finally {
+    cursor.remove();
+    answer = answer.replace(/^\s+/, '');
+    bubble.textContent = answer || '(пустой ответ)';
+    if (mode === 'chat') history.push({ role: 'assistant', content: answer });
+    setBusy(false); controller = null;
+  }
+}
+
+$('send').onclick = send;
+$('stop').onclick = () => controller && controller.abort();
+$('reset').onclick = () => { history = []; wrap.querySelectorAll('.msg').forEach(n => n.remove()); };
+$('input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+$('input').addEventListener('input', function () {
+  this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 180) + 'px';
+});
+</script>
+</body>
+</html>
